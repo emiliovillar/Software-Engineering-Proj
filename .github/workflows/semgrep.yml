@@ -1,0 +1,55 @@
+name: Semgrep Security Scan
+
+# Trigger the scan on push to main/master or any pull request
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  semgrep_scan:
+    runs-on: ubuntu-latest
+    name: Security Audit
+
+    steps:
+      # Step 1: Check out the code from the repository
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      # Step 2: Set up Python (required to install Semgrep via pip)
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      # Step 3: Install Semgrep
+      # We use pip as referenced in your README
+      - name: Install Semgrep
+        run: |
+          python -m pip install --upgrade pip
+          pip install semgrep
+
+      # Step 4: Run the Scan
+      # We point to "rules/custom.yml" because that is where your app stores rules
+      # We output to "semgrep_results.json" for easy parsing
+      - name: Run Semgrep with Custom Rules
+        run: semgrep --config rules/custom.yml --json --output semgrep_results.json .
+
+      # Step 5 (Optional): Upload results to GitHub Artifacts
+      # This lets you download the JSON manually from the GitHub Actions tab if the API fails
+      - name: Upload Scan Artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: semgrep-results
+          path: semgrep_results.json
+
+      # Step 6: The Connection (Send to your Flask App)
+      # This expects your Flask app to be running on a public URL
+      - name: Send Results to Dashboard
+        if: always() # Run even if Semgrep finds errors (exit code 1)
+        run: |
+          curl -X POST \
+          -H "Content-Type: application/json" \
+          -d @semgrep_results.json \
+          ${{ secrets.DASHBOARD_URL }}/api/ingest

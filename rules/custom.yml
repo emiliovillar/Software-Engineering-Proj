@@ -1,0 +1,19 @@
+rules:
+  - id: python-avoid-eval
+    message: "Avoid using eval(); it can lead to code injection vulnerabilities."
+    severity: ERROR
+    languages: [python]
+    pattern: eval($X)
+
+  - id: insecure-os-system
+    message: "Potential command injection via os.system with untrusted input."
+    severity: WARNING
+    languages: [python]
+    pattern: os.system($X)
+
+  - id: dangerous-subprocess-shell
+    message: "Avoid subprocess with shell=True; prefer list args without shell."
+    severity: WARNING
+    languages: [python]
+    patterns:
+      - pattern: subprocess.run($ARGS, shell=True, ...)

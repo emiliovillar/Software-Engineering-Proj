@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Semgrep Dashboard</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; margin: 2rem; max-width: 900px; margin-left: auto; margin-right: auto; }
+    textarea { width: 100%; height: 150px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    .btn { padding: 0.6rem 1rem; border: 0; border-radius: 8px; background: #1f6feb; color: white; cursor: pointer; text-decoration: none; display: inline-block; font-weight: 500; }
+    .btn:hover { background: #1158c7; }
+    .notice { padding: .75rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
+    .success { background: #e6ffec; color: #055020; }
+    .warning { background: #fff3cd; color: #664d03; }
+    .danger  { background: #fde2e1; color: #8c1d18; }
+    
+    /* Table Styles */
+    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+    th, td { text-align: left; border-bottom: 1px solid #eee; padding: 0.75rem 0.5rem; vertical-align: middle; }
+    th { color: #555; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+    
+    /* Badges */
+    .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; }
+    .badge-ci { background: #f0f6fc; color: #1f6feb; border: 1px solid #d0d7de; } /* GitHub Blue */
+    .badge-web { background: #fff8c5; color: #9a6700; border: 1px solid #d4a72c; } /* Web Yellow */
+    .badge-clean { color: #1a7f37; background: #dafbe1; }
+    .badge-issue { color: #cf222e; background: #ffebe9; }
+
+    label { font-weight: 600; display:block; margin-bottom: .35rem; }
+    h2 { margin-top: 0; font-size: 1.25rem; border-bottom: 1px solid #eee; padding-bottom: 0.5rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 2rem;">
+    <h1 style="margin:0;">🛡️ Semgrep Dashboard</h1>
+    <a href="{{ url_for('index') }}" class="btn" style="background:#eee; color:#333;">↻ Refresh</a>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="notice {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div class="card">
+    <h2>1. Customize Rules</h2>
+    <form method="post" action="{{ url_for('update_rules') }}">
+      <textarea name="rules_yaml" spellcheck="false">{{ rules_yaml }}</textarea>
+      <div style="margin-top: 0.75rem; text-align: right;">
+        <button class="btn" type="submit">Save Rules</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>2. Start New Scan</h2>
+    <form method="post" action="{{ url_for('scan') }}" enctype="multipart/form-data">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+        <div>
+          <label>Option A: Source Files</label>
+          <input type="file" name="code_files" multiple accept=".py,.js,.ts,.java,.c,.cpp,.go,.rb,.php,.json,.yml" />
+          <small style="display:block; color:#666; margin-top:0.25rem;">Select multiple files (Ctrl+Click)</small>
+        </div>
+        <div style="border-left: 1px solid #eee; padding-left: 2rem;">
+          <label>Option B: Project Archive</label>
+          <input type="file" name="code_zip" accept=".zip" />
+          <small style="display:block; color:#666; margin-top:0.25rem;">Upload a full .zip project</small>
+        </div>
+      </div>
+      <div style="margin-top: 1.5rem;">
+        <button class="btn" type="submit" style="width:100%;">Run Scan</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>3. Recent Scans</h2>
+    {% if history %}
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 50px;">ID</th>
+            <th>Timestamp</th>
+            <th>Source</th>
+            <th>Status</th>
+            <th style="text-align: right;">Report</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in history %}
+          <tr>
+            <td style="color:#666;">#{{ row.id }}</td>
+            <td>{{ row.timestamp }}</td>
+            <td>
+              {% if 'GitHub' in row.source %}
+                <span class="badge badge-ci">🤖 GitHub Action</span>
+              {% else %}
+                <span class="badge badge-web">👤 Web Upload</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if row.finding_count > 0 %}
+                <span class="badge badge-issue">{{ row.finding_count }} Issues Found</span>
+              {% else %}
+                <span class="badge badge-clean">✔ Clean</span>
+              {% endif %}
+            </td>
+            <td style="text-align: right;">
+              <a class="btn" style="padding: 0.3rem 0.8rem; font-size: 0.85rem;" href="{{ url_for('view_scan', scan_id=row.id) }}">View Details →</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div style="text-align: center; padding: 2rem; color: #888; font-style: italic;">
+        No scans recorded yet. Upload a file or push to GitHub to see results here.
+      </div>
+    {% endif %}
+  </div>
+</body>
+</html>

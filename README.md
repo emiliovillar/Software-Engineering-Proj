@@ -1,99 +1,126 @@
-# 🛡️ Semgrep Web Analysis Tool
+# 🛡️ DevSecOps Semgrep Dashboard
 
 ## 🚀 Project Overview
 
-This project is a straightforward, self-hosted **Flask** web application that provides a user-friendly frontend for the powerful static code analysis tool, **Semgrep**.
+This project is a **full-cycle security analysis platform** that bridges the gap between local development and CI/CD pipelines. It uses **Semgrep** to perform static analysis on source code and aggregates findings into a centralized Flask dashboard.
 
-It allows developers to:
-1.  **Customize** and save Semgrep rules written in YAML.
-2.  **Upload** code files (individually or as a ZIP archive).
-3.  **Execute** the analysis and instantly view the security and code clean-up findings via a web interface.
+It supports two distinct workflows:
 
-This tool is ideal for quick, local security checks and maintaining custom code quality standards.
+1. **Manual Audit:** Users upload files or ZIPs via the web interface for ad-hoc scanning.
+2. **CI/CD Integration:** A GitHub Action automatically scans code on every push and sends JSON results to the dashboard's API.
 
 ---
 
-## ✨ Features
+## ✨ Key Features
 
-* **Rule Management:** Edit, update, and persist custom Semgrep rules through a text area on the main page, stored locally in `rules/custom.yml`.
-* **Flexible Scanning:** Supports scanning of single or multiple source code files, or entire projects compressed into a `.zip` archive.
-* **Core Analysis:** Leverages the installed Semgrep CLI for robust security risk assessment and code pattern analysis.
-* **Clear Reporting:** Displays findings with severity, rule ID, detailed message, file location, and the relevant code snippet in a web table.
-* **Minimal API:** Includes a basic JSON API endpoint (`/api/scan`) for potential headless integration.
+- **Hybrid Scanning:** Supports both "Drag & Drop" manual scans and automated "Push-based" scans from GitHub.
+- **Centralized History:** Uses a **SQLite database** (`scans.db`) to persist scan records, timestamps, and finding counts.
+- **Custom Rules Engine:** Edit and save Semgrep YAML rules directly from the UI (`rules/custom.yml`).
+- **API Ingestion:** Dedicated endpoint (`POST /api/ingest`) for receiving security telemetry from external pipelines.
+- **Smart Remediation:** Prevents auto-reload crashes by safely handling file uploads in system temporary directories.
 
 ---
 
-## 🛠️ Getting Started
+## 🛠️ Installation & Setup
 
-### Prerequisites
+### 1. Prerequisites
 
-Ensure you have the following installed on your system:
-
-1.  **Python 3.8+**
-2.  **`pip`** (Python package installer)
-3.  **Semgrep CLI:** The `semgrep` executable must be installed and available in your system's PATH. You can install it via pip:
-
+- **Python 3.10+**
+- **Semgrep CLI**
     ```bash
     pip install semgrep
     ```
+- **Git**
 
-### Installation and Setup
+### 2. Project Structure
 
-1.  **Project Files:** Ensure you have `app.py`, `results.html`, and any required template files in your project directory.
-2.  **Install Flask:**
+```text
+/
+├── .github/
+│   └── workflows/
+│       └── semgrep.yml
+├── rules/
+│   └── custom.yml
+├── templates/
+│   ├── index.html
+│   └── results.html
+├── app.py
+├── scans.db
+└── requirements.txt
+```
 
-    ```bash
-    pip install Flask
-    ```
-3.  **Run the application:**
+### 3. Running the Application
 
-    ```bash
-    python app.py
-    ```
+Install dependencies:
+```bash
+pip install flask
+```
 
-The application will start the development server, typically accessible at: `http://127.0.0.1:5000/`.
+Start server:
+```bash
+python app.py
+```
 
----
-
-## 💻 Usage
-
-### 1. Managing Rules
-
-1.  Navigate to the application root (`/`). The content of `rules/custom.yml` will be displayed.
-2.  Edit the YAML content to define or modify your security and code quality rules.
-3.  Click **"Update Rules"** to save your changes to the local file system.
-
-### 2. Scanning Code
-
-1.  On the main page, use the file upload fields.
-2.  You can select individual files or a single `.zip` file containing your project.
-3.  Click **"Run Scan"** (posts data to `/scan`).
-
-The Flask application will temporarily save/extract the code to the `uploads/` directory, execute the `semgrep` command with your custom rules, and then clean up the temporary directory.
-
-### 3. Viewing Results
-
-The **Results Page** (rendered by `results.html`) is displayed, showing a table summarizing the findings:
-
-* **Rule:** The Semgrep rule ID.
-* **Severity:** The severity level (e.g., `ERROR`, `WARNING`).
-* **Message:** The message defined in the rule.
-* **File:Line:** The exact location of the finding.
-* **Snippet:** The code block that triggered the match.
+Access at:  
+`http://127.0.0.1:5000/`
 
 ---
 
-## ⚙️ Project Structure
+## 🤖 CI/CD Integration (GitHub Actions)
 
-The key files and directories are:
+1. Code is pushed to GitHub  
+2. GitHub Action triggers  
+3. Semgrep scans repo  
+4. Results are POSTed to the Flask dashboard  
 
-| Path | Purpose |
-| :--- | :--- |
-| `app.py` | Contains all Flask routing, file handling, and the logic to execute Semgrep via `subprocess.run()`. |
-| `rules/custom.yml` | The user-editable file that stores the Semgrep rule configuration. |
-| `uploads/` | A temporary directory for storing uploaded source code files during a scan. |
-| `results.html` | The Jinja2 template used to format and display the analysis findings. |
+### Local Testing Requirements
 
-***
+GitHub cannot reach localhost ⇒ use ngrok:
 
-⚠️ **Security Note:** The current `app.py` uses a placeholder secret key: `app.config['SECRET_KEY'] = 'dev-change-me'`. **Do not** use this value in a production environment. Use a strong, randomly generated key for any public or production deployment.
+```bash
+ngrok http 5000
+```
+
+Add the ngrok URL as a repo secret:
+
+**`DASHBOARD_URL`**
+
+---
+
+## ✅ Project Tasks & To-Do List
+
+### **Priority 1: UI & UX Improvements**
+- [ ] **Clean Up UI:** Improve layout consistency, spacing, and color palette.
+- [ ] **Convert to Bootstrap/Tailwind:** Replace raw HTML/CSS for a clean, responsive UI.
+- [ ] **Fix Alignment Issues:** Ensure tables, buttons, and forms align properly across pages.
+- [ ] **Improve Results Page Formatting:** Better grouping of rules, messages, and file paths.
+- [ ] **Add Loading Indicators** for long-running scans.
+- [ ] **Add Toast Notifications** for success, error, and validation messages.
+
+### **Priority 2: Functional & Code Quality Upgrades**
+- [ ] **Test Edge Cases:**  
+  - Empty uploads  
+  - Corrupt ZIP files  
+  - Huge files  
+  - Invalid YAML rule files  
+  - Missing/invalid JSON from CI  
+  - No findings returned  
+- [ ] **Improve Error Handling:** More stable try/except blocks, user-friendly alerts.
+- [ ] **Fix Temporary File Cleanup:** Verify Flask removes temp files after scan completion.
+- [ ] **Add YAML Rule Validation:** Prevent crashes from malformed rules.
+- [ ] **Add Input Sanitization:** Ensure filenames and rule edits are safe.
+
+### **Priority 3: Feature Enhancements**
+- [ ] **Authentication System:** Simple password gate or full Flask-Login integration.
+- [ ] **Chart.js Dashboard:** Visualize vulnerabilities per scan.
+- [ ] **Search/Filter Past Scans:** By date, severity, rule ID, repo.
+- [ ] **PDF Export:** Generate downloadable scan reports.
+
+### **Priority 4: Deployment**
+- [ ] **Dockerize Application**
+- [ ] **Add Production Config (Gunicorn + Nginx)**
+- [ ] **Deploy to AWS / Render / Heroku**
+- [ ] **Add Health Check Endpoint**
+
+---
+
