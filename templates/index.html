@@ -5,30 +5,130 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Semgrep Dashboard</title>
   <style>
-    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; margin: 2rem; max-width: 900px; margin-left: auto; margin-right: auto; }
-    textarea { width: 100%; height: 150px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; }
-    .card { border: 1px solid #ddd; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-    .btn { padding: 0.6rem 1rem; border: 0; border-radius: 8px; background: #1f6feb; color: white; cursor: pointer; text-decoration: none; display: inline-block; font-weight: 500; }
-    .btn:hover { background: #1158c7; }
-    .notice { padding: .75rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
-    .success { background: #e6ffec; color: #055020; }
-    .warning { background: #fff3cd; color: #664d03; }
-    .danger  { background: #fde2e1; color: #8c1d18; }
-    
-    /* Table Styles */
-    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
-    th, td { text-align: left; border-bottom: 1px solid #eee; padding: 0.75rem 0.5rem; vertical-align: middle; }
-    th { color: #555; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
-    
-    /* Badges */
-    .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; }
-    .badge-ci { background: #f0f6fc; color: #1f6feb; border: 1px solid #d0d7de; } /* GitHub Blue */
-    .badge-web { background: #fff8c5; color: #9a6700; border: 1px solid #d4a72c; } /* Web Yellow */
-    .badge-clean { color: #1a7f37; background: #dafbe1; }
-    .badge-issue { color: #cf222e; background: #ffebe9; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      margin: 2rem;
+      max-width: 900px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    textarea {
+      width: 100%;
+      height: 150px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 0.5rem;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    .card {
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .btn {
+      padding: 0.6rem 1rem;
+      border: 0;
+      border-radius: 8px;
+      background: #1f6feb;
+      color: white;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      font-weight: 500;
+    }
+    .btn:hover {
+      background: #1158c7;
+    }
+    .notice {
+      padding: .75rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+    .success {
+      background: #e6ffec;
+      color: #055020;
+    }
+    .warning {
+      background: #fff3cd;
+      color: #664d03;
+    }
+    .danger  {
+      background: #fde2e1;
+      color: #8c1d18;
+    }
 
-    label { font-weight: 600; display:block; margin-bottom: .35rem; }
-    h2 { margin-top: 0; font-size: 1.25rem; border-bottom: 1px solid #eee; padding-bottom: 0.5rem; margin-bottom: 1rem; }
+    /* Table Styles */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.5rem;
+    }
+    th, td {
+      text-align: left;
+      border-bottom: 1px solid #eee;
+      padding: 0.75rem 0.5rem;
+      vertical-align: middle;
+    }
+    th {
+      color: #555;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
+    }
+
+    /* Badges */
+    .badge {
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .badge-ci {
+      background: #f0f6fc;
+      color: #1f6feb;
+      border: 1px solid #d0d7de;
+    } /* GitHub Blue */
+    .badge-web {
+      background: #fff8c5;
+      color: #9a6700;
+      border: 1px solid #d4a72c;
+    } /* Web Yellow */
+    .badge-clean {
+      color: #1a7f37;
+      background: #dafbe1;
+    }
+    .badge-issue {
+      color: #cf222e;
+      background: #ffebe9;
+    }
+
+    label {
+      font-weight: 600;
+      display:block;
+      margin-bottom: .35rem;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 1.25rem;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    input[type="text"],
+    input[type="file"],
+    select {
+      font-family: inherit;
+      font-size: 0.9rem;
+      padding: 4px 6px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      width: 100%;
+      box-sizing: border-box;
+    }
   </style>
 </head>
 <body>
@@ -45,16 +145,57 @@
     {% endif %}
   {% endwith %}
 
+  <!-- 1. Customize Rules -->
   <div class="card">
     <h2>1. Customize Rules</h2>
+
+    <!-- Quick Rule Builder -->
+    <div style="margin-bottom: 1rem; padding: 0.75rem 1rem; background:#f6f8fa; border-radius:8px;">
+      <p style="margin-top:0; margin-bottom:0.5rem; font-weight:600;">Quick Rule Builder</p>
+      <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:0.5rem 1rem; font-size:0.9rem;">
+        <label>
+          Rule ID
+          <input id="rule-id" type="text" placeholder="python-avoid-eval">
+        </label>
+        <label>
+          Severity
+          <select id="rule-severity">
+            <option value="ERROR">ERROR</option>
+            <option value="WARNING">WARNING</option>
+            <option value="INFO">INFO</option>
+          </select>
+        </label>
+        <label style="grid-column:1 / -1;">
+          Message
+          <input id="rule-message" type="text" placeholder="Avoid using eval(); it can lead to code injection vulnerabilities.">
+        </label>
+        <label>
+          Language
+          <input id="rule-language" type="text" value="python">
+        </label>
+        <label>
+          Pattern
+          <input id="rule-pattern" type="text" placeholder="eval($X)">
+        </label>
+      </div>
+      <button type="button" class="btn" style="margin-top:0.5rem;" onclick="insertRuleFromForm()">
+        + Insert Rule into YAML
+      </button>
+      <p style="margin:0.5rem 0 0; font-size:0.8rem; color:#555;">
+        The builder will append a rule to the YAML below. You can still edit the YAML manually if needed.
+      </p>
+    </div>
+
+    <!-- Existing rules textarea -->
     <form method="post" action="{{ url_for('update_rules') }}">
-      <textarea name="rules_yaml" spellcheck="false">{{ rules_yaml }}</textarea>
+      <textarea id="rules-textarea" name="rules_yaml" spellcheck="false">{{ rules_yaml }}</textarea>
       <div style="margin-top: 0.75rem; text-align: right;">
         <button class="btn" type="submit">Save Rules</button>
       </div>
     </form>
   </div>
 
+  <!-- 2. Start New Scan -->
   <div class="card">
     <h2>2. Start New Scan</h2>
     <form method="post" action="{{ url_for('scan') }}" enctype="multipart/form-data">
@@ -62,7 +203,7 @@
         <div>
           <label>Option A: Source Files</label>
           <input type="file" name="code_files" multiple accept=".py,.js,.ts,.java,.c,.cpp,.go,.rb,.php,.json,.yml" />
-          <small style="display:block; color:#666; margin-top:0.25rem;">Select multiple files (Ctrl+Click)</small>
+          <small style="display:block; color:#666; margin-top:0.25rem;">Select multiple files (Ctrl+Click or Shift+Click)</small>
         </div>
         <div style="border-left: 1px solid #eee; padding-left: 2rem;">
           <label>Option B: Project Archive</label>
@@ -76,6 +217,7 @@
     </form>
   </div>
 
+  <!-- 3. Recent Scans -->
   <div class="card">
     <h2>3. Recent Scans</h2>
     {% if history %}
@@ -121,5 +263,48 @@
       </div>
     {% endif %}
   </div>
+
+  <script>
+    function insertRuleFromForm() {
+      const id = document.getElementById('rule-id').value.trim();
+      const message = document.getElementById('rule-message').value.trim();
+      const severity = document.getElementById('rule-severity').value;
+      const language = document.getElementById('rule-language').value.trim();
+      const pattern = document.getElementById('rule-pattern').value.trim();
+      const textarea = document.getElementById('rules-textarea');
+
+      if (!id || !message || !severity || !language || !pattern) {
+        alert('Please fill in all rule fields before inserting.');
+        return;
+      }
+
+      let yaml = textarea.value;
+
+      // Ensure we start with "rules:" at the top
+      if (!yaml.trim()) {
+        yaml = 'rules:\n';
+      } else if (!yaml.trim().startsWith('rules:')) {
+        yaml = 'rules:\n' + yaml.trim() + '\n';
+      }
+
+      // Escape double quotes in the message
+      const safeMessage = message.replace(/"/g, '\\"');
+
+      // Append a new rule block
+      yaml += `  - id: ${id}\n`;
+      yaml += `    message: "${safeMessage}"\n`;
+      yaml += `    severity: ${severity}\n`;
+      yaml += `    languages: [${language}]\n`;
+      yaml += `    pattern: ${pattern}\n\n`;
+
+      textarea.value = yaml;
+
+      // Optional: clear the small form so it's ready for another rule
+      document.getElementById('rule-id').value = '';
+      document.getElementById('rule-message').value = '';
+      document.getElementById('rule-pattern').value = '';
+      // leave severity and language as-is for convenience
+    }
+  </script>
 </body>
 </html>
